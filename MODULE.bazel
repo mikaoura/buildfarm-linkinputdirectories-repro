@@ -1,0 +1,5 @@
+"Minimal module for the buildfarm linkInputDirectories repro."
+
+module(name = "buildfarm_linkinputdirectories_repro")
+
+bazel_dep(name = "platforms", version = "1.0.0")

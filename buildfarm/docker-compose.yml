@@ -1,0 +1,43 @@
+# Minimal BuildFarm stack for the linkInputDirectories repro.
+# Uses upstream images — no custom worker build needed since the repro
+# actions only invoke bash + coreutils, which the stock worker image
+# already ships.
+
+name: bf-link-repro
+
+services:
+  bfredis:
+    image: redis:7.2.4
+    platform: linux/amd64
+    expose:
+      - 6379
+    volumes:
+      - ./volumes/redis:/data
+
+  server:
+    image: bazelbuild/buildfarm-server:latest
+    platform: linux/amd64
+    command: ["/app/build_buildfarm/config.yml", "--redis_uri=redis://bfredis:6379"]
+    environment:
+      CONFIG_PATH: /app/build_buildfarm/config.yml
+    ports:
+      - "127.0.0.1:8980:8980"
+    volumes:
+      - ./config.yml:/app/build_buildfarm/config.yml:ro
+    depends_on:
+      - bfredis
+
+  worker:
+    image: bazelbuild/buildfarm-worker:latest
+    platform: linux/amd64
+    command: ["/app/build_buildfarm/config.yml", "--public_name=worker:8981", "--redis_uri=redis://bfredis:6379"]
+    environment:
+      CONFIG_PATH: /app/build_buildfarm/config.yml
+    expose:
+      - 8981
+    volumes:
+      - ./config.yml:/app/build_buildfarm/config.yml:ro
+      - ./volumes/worker:/tmp/worker
+    depends_on:
+      - bfredis
+      - server

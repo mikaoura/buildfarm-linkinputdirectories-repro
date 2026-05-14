@@ -1,0 +1,144 @@
+# BuildFarm config for the repro. This is essentially the upstream
+# default: linkInputDirectories: true with linkedInputDirectories
+# pattern ^(?!external$).*$ — exactly what /examples/config.yml in
+# the buildfarm repo ships with.
+
+digestFunction: SHA256
+defaultActionTimeout: 600
+maximumActionTimeout: 3600
+maxEntrySizeBytes: 1073741824 # 1 GiB
+prometheusPort: 9090
+allowSymlinkTargetAbsolute: false
+
+server:
+  instanceType: SHARD
+  name: shard
+  actionCacheReadOnly: false
+  port: 8980
+  bindAddress: ''
+  maxInboundMessageSizeBytes: 0
+  maxInboundMetadataSize: 0
+  casWriteTimeout: 3600
+  bytestreamTimeout: 3600
+  runDispatchedMonitor: true
+  dispatchedMonitorIntervalSeconds: 1
+  runOperationQueuer: true
+  ensureOutputsPresent: true
+  mergeExecutions: true
+  runFailsafeOperation: true
+  maxCpu: 0
+  maxRequeueAttempts: 3
+  useDenyList: true
+  grpcTimeout: 3600
+  executeKeepaliveAfterSeconds: 60
+  recordBesEvents: false
+  clusterId: local
+  cloudRegion: local
+  gracefulShutdownSeconds: 0
+  caches:
+    directoryCacheMaxEntries: 10000
+    commandCacheMaxEntries: 10000
+    digestToActionCacheMaxEntries: 10000
+    recentServedExecutionsCacheMaxEntries: 10000
+  correlatedInvocationsIndexScopes: !!set
+    ? host
+    ? username
+
+backplane:
+  type: SHARD
+  redisUri: "redis://bfredis:6379"
+  jedisPoolMaxTotal: 200
+  jedisPoolMaxIdle: 8
+  jedisPoolMinIdle: 0
+  jedisTimeBetweenEvictionRunsMillis: 30000
+  connectionValidatedOnBorrow: false
+  workersHashName: Workers
+  workerChannel: WorkerChannel
+  actionCachePrefix: ActionCache
+  actionCacheExpire: 2419200
+  actionBlocklistPrefix: ActionBlocklist
+  actionBlocklistExpire: 3600
+  invocationBlocklistPrefix: InvocationBlocklist
+  operationPrefix: Operation
+  operationExpire: 604800
+  preQueuedOperationsListName: '{Arrival}:PreQueuedOperations'
+  processingListName: '{Arrival}:ProcessingOperations'
+  processingPrefix: Processing
+  processingTimeoutMillis: 20000
+  queuedOperationsListName: '{Execution}:QueuedOperations'
+  dispatchingPrefix: Dispatching
+  dispatchingTimeoutMillis: 10000
+  dispatchedOperationsHashName: DispatchedOperations
+  operationChannelPrefix: OperationChannel
+  casPrefix: ContentAddressableStorage
+  casExpire: 604800
+  maxQueueDepth: 100000
+  maxPreQueueDepth: 1000000
+  priorityQueue: false
+  priorityPollIntervalMillis: 100
+  timeout: 10000
+  correlatedInvocationsIndexPrefix: CorrelatedInvocationsIndex
+  maxCorrelatedInvocationsIndexTimeout: 259200
+  correlatedInvocationsPrefix: CorrelatedInvocation
+  maxCorrelatedInvocationsTimeout: 604800
+  maxToolInvocationTimeout: 604800
+  maxAttempts: 20
+  queues:
+  - name: cpu
+    allowUnmatched: true
+    properties:
+    - name: '*'
+      value: '*'
+
+worker:
+  port: 8981
+  publicName: worker:8981
+  capabilities:
+    cas: true
+    execution: true
+  root: /tmp/worker
+  inlineContentLimit: 1048567
+  operationPollPeriod: 1
+  dequeueMatchSettings:
+    allowUnmatched: true
+  storages:
+  - type: FILESYSTEM
+    path: cache
+    maxSizeBytes: 10737418240 # 10 GiB — repro only
+    fileDirectoriesIndexInMemory: false
+    skipLoad: false
+    hexBucketLevels: 0
+    execRootCopyFallback: false
+  executeStageWidth: 4
+  inputFetchStageWidth: 4
+  inputFetchDeadline: 600
+  reportResultStageWidth: 1
+  linkExecFileSystem: true
+  # ----- the bug-triggering pair, matching upstream defaults -----
+  linkInputDirectories: true
+  linkedInputDirectories:
+  - ^(?!external$).*$
+  # ---------------------------------------------------------------
+  defaultMaxCores: 0
+  limitGlobalExecution: false
+  onlyMulticoreTests: false
+  allowBringYourOwnContainer: false
+  errorOperationRemainingResources: false
+  errorOperationOutputSizeExceeded: false
+  gracefulShutdownSeconds: 0
+  sandboxSettings:
+    alwaysUseSandbox: false
+    alwaysUseAsNobody: false
+    alwaysUseCgroups: false
+    alwaysUseTmpFs: false
+    additionalWritePaths: []
+    tmpFsPaths: []
+    selectForBlockNetwork: false
+    selectForTmpFs: false
+  createSymlinkOutputs: false
+  zstdBufferPoolSize: 2048
+  resources:
+  - name: sockets
+    amount: 4096
+  persistentWorkerActionMnemonicAllowlist:
+  - '*'
